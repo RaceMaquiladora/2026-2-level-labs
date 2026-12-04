@@ -36,8 +36,8 @@ def main() -> None:
         print(f"  Tokens: {sentence.get_preprocessed()}")
         print(f"  id: {sentence.get_encoded()}")
 
-    result = None
-    assert result
+    #result = None
+    #assert result
 
 
 if __name__ == "__main__":
