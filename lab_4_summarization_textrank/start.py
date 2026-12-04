@@ -23,17 +23,21 @@ def main() -> None:
         "lab_4_summarization_textrank/assets/stop_words.txt", "r", encoding="utf-8"
     ) as text_file:
         stop_words = tuple(text_file.read().split("\n"))
-    result = None
+    #mark6
 
-    # mark 6
-    preprocessor = SentencePreprocessor(stop_words, punctuation=tuple(".,!?;:()[]{}\"'"))
+    preprocessor = SentencePreprocessor(stop_words, ())
     sentences = preprocessor.get_sentences(text)
     encoder = SentenceEncoder()
     encoder.encode_sentences(sentences)
-    print(f"Encoded sentences: {tuple(str(sentence) for sentence in sentences)}")
-    print(f"Encoder: {encoder}")
-    print(f"Vocabulary size: {len(encoder._word2id)}")
-    assert encoder
+
+    for sentence in sentences[:5]:
+        print(f"  Start_Text: {sentence.get_text()}")
+        print(f"Sentence id: {sentence.get_position()}")
+        print(f"  Tokens: {sentence.get_preprocessed()}")
+        print(f"  id: {sentence.get_encoded()}")
+
+    result = None
+    assert result
 
 
 if __name__ == "__main__":
