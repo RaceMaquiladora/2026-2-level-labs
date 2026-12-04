@@ -30,7 +30,7 @@ def main() -> None:
     sentences = preprocessor.get_sentences(text)
     encoder = SentenceEncoder()
     encoder.encode_sentences(sentences)
-    print(f"Encoded sentences: {sentences}")
+    print(f"Encoded sentences: {tuple(str(sentence) for sentence in sentences)}")
     print(f"Encoder: {encoder}")
     print(f"Vocabulary size: {len(encoder._word2id)}")
     assert encoder
