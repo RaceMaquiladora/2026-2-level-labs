@@ -66,6 +66,10 @@ class Sentence:
             bool: True if both are Sentence instances with the same text and position,
               otherwise False.
         """
+        if not isinstance(other, Sentence):
+            raise IncorrectArgumentError("Can only compare with another Sentence instance.")
+        return self._text == other._text and self._position == other._position
+
 
     def __hash__(self) -> int:
         """
@@ -74,6 +78,7 @@ class Sentence:
         Returns:
             int: Hash value based on the text and position.
         """
+        return hash((self._text, self._position))
 
     def __str__(self) -> str:
         """
@@ -377,6 +382,14 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     Returns:
         float: Jaccard similarity score between the two sequences.
     """
+    if isinstance(sequence, Sequence) and isinstance(other_sequence, Sequence):
+        set_sequence1 = set(sequence)
+        set_sequence2 = set(other_sequence)
+        intersection = len(set_sequence1.intersection(set_sequence2))
+        union = len(set_sequence1.union(set_sequence2))
+        return intersection / union if union > 0 else 0.0
+    else:
+        raise IncorrectArgumentError("Both inputs must be sequences.")
 
 
 class TextGraph:
@@ -392,6 +405,10 @@ class TextGraph:
         """
         Initializes an empty similarity graph.
         """
+        self._vertices = []
+        self._matrix = []
+        if not isinstance(self._vertices, list) or not isinstance(self._matrix, list):
+            raise IncorrectArgumentError("Vertices and matrix must be lists.")
 
     def __len__(self) -> int:
         """
@@ -400,6 +417,7 @@ class TextGraph:
         Returns:
             int: Number of vertices.
         """
+        return len(self._vertices)
 
     def __str__(self) -> str:
         """
@@ -408,6 +426,7 @@ class TextGraph:
         Returns:
             str: Description of the graph.
         """
+        return f"TextGraph(vertices={len(self._vertices)})"
 
     def _add_edge(self, vertex1: Sentence, vertex2: Sentence) -> None:
         """
@@ -417,6 +436,26 @@ class TextGraph:
             vertex1 (Sentence): First vertex.
             vertex2 (Sentence): Second vertex.
         """
+        if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
+            raise IncorrectArgumentError("Both vertices must be Sentence instances.")
+        if vertex1 == vertex2:
+            raise TextGraphError("Cannot add an edge between the same vertex.")
+
+        if vertex1 not in self._vertices:
+            self._add_vertex(vertex1)
+        if vertex2 not in self._vertices:
+            self._add_vertex(vertex2)
+
+        vertex1_index = self._vertices.index(vertex1)
+        vertex2_index = self._vertices.index(vertex2)
+
+        similarity = calculate_similarity(
+            vertex1.get_encoded(),
+            vertex2.get_encoded()
+        )
+
+        self._matrix[vertex1_index][vertex2_index] = similarity
+        self._matrix[vertex2_index][vertex1_index] = similarity
 
     def _add_vertex(self, vertex: Sentence) -> None:
         """
@@ -425,6 +464,14 @@ class TextGraph:
         Args:
             vertex (Sentence): Vertex to add to the graph.
         """
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Vertex must be a Sentence instance.")
+        if vertex not in self._vertices:
+            self._vertices.append(vertex)
+
+        for row in self._matrix:
+            row.append(0.0)
+        self._matrix.append([0.0] * len(self._vertices))
 
     def build(self, sentences: Sequence[Sentence]) -> None:
         """
@@ -433,6 +480,18 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
+        if not isinstance(sentences, Sequence) or not all(isinstance(sentence, Sentence) for sentence in sentences):
+            raise IncorrectArgumentError("Sentences must be a sequence of Sentence instances.")
+
+
+
+        for sentence in sentences:
+            self._add_vertex(sentence)
+
+        for i in range(len(self._vertices)):
+            for j in range(i + 1, len(self._vertices)):
+                if sentences[i] != sentences[j]:
+                    self._add_edge(self._vertices[i], self._vertices[j])
 
     def calculate_inout_score(self, vertex: Sentence) -> int:
         """
@@ -444,6 +503,14 @@ class TextGraph:
         Returns:
             int: Number of similar vertices.
         """
+        if not isinstance(vertex, Sentence):
+            raise IncorrectArgumentError("Vertex must be a Sentence instance.")
+
+        if vertex not in self._vertices:
+            raise TextGraphError("Vertex must be present in the graph.")
+
+        vertex_index = self._vertices.index(vertex)
+        return sum(1 for score in self._matrix[vertex_index] if score > 0.0)
 
     def get_vertices(self) -> tuple[Sentence, ...]:
         """
@@ -452,6 +519,7 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Sequence of vertices in the graph.
         """
+        return tuple(self._vertices)
 
     def get_similarity_score(self, vertex1: Sentence, vertex2: Sentence) -> float:
         """
@@ -464,6 +532,13 @@ class TextGraph:
         Returns:
             float: Similarity score between the two vertices.
         """
+        if not isinstance(vertex1, Sentence) or not isinstance(vertex2, Sentence):
+            raise IncorrectArgumentError("Both vertices must be Sentence instances.")
+
+        if vertex1 not in self._vertices or vertex2 not in self._vertices:
+            raise TextGraphError("Both vertices must be present in the graph.")
+
+        return self._matrix[self._vertices.index(vertex1)][self._vertices.index(vertex2)]
 
     def get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -475,6 +550,20 @@ class TextGraph:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest similarity score sum.
         """
+        if not isinstance(n, int) or n <= 0:
+            raise IncorrectArgumentError("n must be a positive integer.")
+
+        if not self._vertices or not self._matrix:
+            raise TextGraphError("Graph is empty. Cannot retrieve top sentences.")
+
+        number_of_sentences = []
+        for i in range(len(self._vertices)):
+            sentence_score = sum(self._matrix[i])
+            number_of_sentences.append((self._vertices[i], sentence_score))
+        number_of_sentences.sort(key=lambda item: item[1], reverse=True)
+
+        return tuple(
+        sentence for sentence, _ in number_of_sentences[:n])
 
 
 class NaiveSummarizer:
@@ -492,6 +581,9 @@ class NaiveSummarizer:
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
+        self._graph = graph
+        if not isinstance(self._graph, TextGraph):
+            raise IncorrectArgumentError("Graph must be a TextGraph instance.")
 
     def __str__(self) -> str:
         """
@@ -500,6 +592,7 @@ class NaiveSummarizer:
         Returns:
             str: String representation of the summarizer.
         """
+        return f"NaiveSummarizer(graph={self._graph})"
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -511,6 +604,10 @@ class NaiveSummarizer:
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or n <= 0:
+            raise IncorrectArgumentError("n must be a positive integer.")
+
+        return self._graph.get_top_n_sentences(n)
 
     def summarize(self, n_sentences: int) -> str:
         """
@@ -522,6 +619,12 @@ class NaiveSummarizer:
         Returns:
             str: Selected sentences in source order.
         """
+        if not isinstance(n_sentences, int) or n_sentences <= 0:
+            raise IncorrectArgumentError("n_sentences must be a positive integer.")
+
+        top_sentences = self._get_top_n_sentences(n_sentences)
+        sorted_sentences = sorted(top_sentences, key=lambda s: s.get_position())
+        return "\n".join(sentence.get_text() for sentence in sorted_sentences)
 
 
 class TextRankSummarizer(NaiveSummarizer):
@@ -589,3 +692,4 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         Iteratively calculates significance scores for all vertices until convergence.
         """
+
