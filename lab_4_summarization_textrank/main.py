@@ -660,6 +660,11 @@ class TextRankSummarizer(NaiveSummarizer):
         Args:
             graph (TextGraph): Built graph of encoded sentences.
         """
+        super().__init__(graph)
+        self._damping_factor = 0.85
+        self._convergence_threshold = 0.0001
+        self._max_iter = 50
+        self._scores = {}
 
     def __len__(self) -> int:
         """
@@ -669,6 +674,8 @@ class TextRankSummarizer(NaiveSummarizer):
             int: Number of vertices in the graph.
         """
 
+        return len(self._scores)
+
     def __str__(self) -> str:
         """
         Returns a string representation of the TextRank summarizer.
@@ -676,6 +683,10 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             str: String representation of the TextRank summarizer.
         """
+        return (f"TextRankSummarizer(graph={self._graph}, "
+            f"damping_factor={self._damping_factor}, "
+            f"convergence_threshold={self._convergence_threshold}, "
+            f"max_iter={self._max_iter})")
 
     def _get_top_n_sentences(self, n: int) -> tuple[Sentence, ...]:
         """
@@ -687,6 +698,10 @@ class TextRankSummarizer(NaiveSummarizer):
         Returns:
             tuple[Sentence, ...]: Top n sentences with the highest significance scores.
         """
+        if not isinstance(n, int) or n <= 0:
+            raise IncorrectArgumentError("n must be a positive integer.")
+
+        return tuple(sorted(self._scores.keys(), key=lambda s: self._scores[s], reverse=True)[:n])
 
     def _update_vertex_score(
         self,
@@ -702,8 +717,51 @@ class TextRankSummarizer(NaiveSummarizer):
             incidental_vertices (Sequence[Sentence]): Vertices related to the sentence.
             current_scores (dict[Sentence, float]): Current scores of all vertices.
         """
+        if (
+            not isinstance(vertex, Sentence)
+            or not isinstance(incidental_vertices, Sequence)
+            or not all(isinstance(v, Sentence) for v in incidental_vertices)
+            or not isinstance(current_scores, dict)
+        ):
+            raise IncorrectArgumentError
+
+        if(
+            not current_scores
+            or not all(isinstance(k, Sentence) and isinstance(v, float)
+            for k, v in current_scores.items())
+        ):
+            raise IncorrectArgumentError
+
+
+        score_sum = 0.0
+        for incidental_vertex in incidental_vertices:
+            inout_score = self._graph.calculate_inout_score(incidental_vertex)
+            if inout_score > 0:
+                score_sum += current_scores[incidental_vertex] / inout_score
+
+        new_score = (1 - self._damping_factor) + self._damping_factor * score_sum
+        self._scores[vertex] = new_score
 
     def train(self) -> None:
         """
         Iteratively calculates significance scores for all vertices until convergence.
         """
+        if not self._graph or len(self._graph) == 0:
+            raise TextGraphError("Graph is empty. Cannot train.")
+
+        vertices = self._graph.get_vertices()
+        self._scores = {vertex: 1.0 for vertex in vertices}
+
+        for iteration in range(self._max_iter):
+            previous_scores = self._scores.copy()
+            for vertex in vertices:
+                incidental_vertices = [
+                    v for v in vertices if v != vertex and self._graph.get_similarity_score(vertex, v) > 0
+                ]
+                self._update_vertex_score(vertex, incidental_vertices, previous_scores)
+
+            max_change = max(
+                abs(self._scores[vertex] - previous_scores[vertex]) for vertex in vertices
+            )
+            if max_change < self._convergence_threshold:
+                break

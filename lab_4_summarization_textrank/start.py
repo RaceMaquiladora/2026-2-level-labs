@@ -8,6 +8,7 @@ from lab_4_summarization_textrank.main import (
     SentenceEncoder,
     SentencePreprocessor,
     TextGraph,
+    TextRankSummarizer,
 )
 
 
@@ -45,6 +46,12 @@ def main() -> None:
     summarizer = NaiveSummarizer(graph)
     summary = summarizer.summarize(3)
     print(f"Summary:\n{summary}")
+
+    #mark10
+    textrank_summarizer = TextRankSummarizer(graph)
+    textrank_summarizer.train()
+    summary_textrank = textrank_summarizer.summarize(3)
+    print(f"TextRank Summary:\n{summary_textrank}")
 
 
 
