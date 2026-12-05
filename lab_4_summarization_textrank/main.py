@@ -752,11 +752,13 @@ class TextRankSummarizer(NaiveSummarizer):
         vertices = self._graph.get_vertices()
         self._scores = {vertex: 1.0 for vertex in vertices}
 
-        for iteration in range(self._max_iter):
+        for _ in range(self._max_iter):
             previous_scores = self._scores.copy()
             for vertex in vertices:
                 incidental_vertices = [
-                    v for v in vertices if v != vertex and self._graph.get_similarity_score(vertex, v) > 0
+                    v for v in vertices if(
+                        v != vertex and self._graph.get_similarity_score(vertex, v) > 0
+                    )
                 ]
                 self._update_vertex_score(vertex, incidental_vertices, previous_scores)
 
