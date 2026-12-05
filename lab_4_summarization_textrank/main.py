@@ -52,8 +52,8 @@ class Sentence:
 
         self._text = text
         self._position = position
-        self._preprocessed = ()
-        self._encoded = ()
+        self._preprocessed = tuple('')
+        self._encoded = tuple(0 for _ in ())
 
     def __eq__(self, other: object) -> bool:
         """
@@ -419,7 +419,7 @@ class TextGraph:
         Initializes an empty similarity graph.
         """
         self._vertices = []
-        self._matrix = []
+        self._matrix = [[0.0]][:0]
         if not isinstance(self._vertices, list) or not isinstance(self._matrix, list):
             raise IncorrectArgumentError("Vertices and matrix must be lists.")
 
@@ -503,7 +503,7 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i, vertex in enumerate(self._vertices):
+        for i, _ in enumerate(self._vertices):
             for j in range(i + 1, len(self._vertices)):
                 if sentences[i] != sentences[j]:
                     self._add_edge(self._vertices[i], self._vertices[j])
