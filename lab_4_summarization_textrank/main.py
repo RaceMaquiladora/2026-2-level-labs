@@ -181,11 +181,15 @@ class SentencePreprocessor:
             stop_words (Sequence[str]): Insignificant words to remove from tokens.
             punctuation (Sequence[str]): Punctuation symbols to remove during text cleaning.
         """
-        if not isinstance(stop_words, Sequence) or not all(isinstance(word, str) for word in stop_words):
+        if (not isinstance(stop_words, Sequence)
+            or not all(isinstance(word, str) for word in stop_words)
+        ):
             raise IncorrectArgumentError(
                 "Stop words must be a sequence of strings."
             )
-        if not isinstance(punctuation, Sequence) or not all(isinstance(symbol, str) for symbol in punctuation):
+        if (not isinstance(punctuation, Sequence)
+            or not all(isinstance(symbol, str) for symbol in punctuation)
+        ):
             raise IncorrectArgumentError(
                 "Punctuation must be a sequence of strings."
             )
@@ -199,7 +203,8 @@ class SentencePreprocessor:
         Returns:
             str: String representation of the preprocessor.
         """
-        return f"SentencePreprocessor(stop_words={len(self._stop_words)}, punctuation={len(self._punctuation)})"
+        return (f"SentencePreprocessor(stop_words={len(self._stop_words)}, "
+                f"punctuation={len(self._punctuation)})")
 
     def _clean_and_tokenize(self, text: str) -> tuple[str, ...]:
         """
@@ -225,8 +230,12 @@ class SentencePreprocessor:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to preprocess.
         """
-        if not isinstance(sentences, Sequence) or not all(isinstance(sentence, Sentence) for sentence in sentences):
+        if (
+            not isinstance(sentences, Sequence)
+            or not all(isinstance(sentence, Sentence) for sentence in sentences)
+        ):
             raise IncorrectArgumentError("Sentences must be a sequence of Sentence instances.")
+
         for sentence in sentences:
             preprocessed_tokens = self._clean_and_tokenize(sentence.get_text())
             clean_tokens = self._remove_stop_words(preprocessed_tokens)
@@ -244,6 +253,8 @@ class SentencePreprocessor:
         """
         if not isinstance(tokens, Sequence) or not all(isinstance(token, str) for token in tokens):
             raise IncorrectArgumentError("Tokens must be a sequence of strings.")
+
+
         return tuple(token for token in tokens if token not in self._stop_words)
 
     def _split_by_sentence(self, text: str) -> tuple[Sentence, ...]:
@@ -362,7 +373,9 @@ class SentenceEncoder:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to encode.
         """
-        if not isinstance(sentences, Sequence) or not all(isinstance(sentence, Sentence) for sentence in sentences):
+        if (not isinstance(sentences, Sequence)
+            or not all(isinstance(sentence, Sentence) for sentence in sentences)
+        ):
             raise IncorrectArgumentError("Sentences must be a sequence of Sentences.")
 
         for sentence in sentences:
@@ -382,14 +395,14 @@ def calculate_similarity(sequence: Sequence, other_sequence: Sequence) -> float:
     Returns:
         float: Jaccard similarity score between the two sequences.
     """
-    if isinstance(sequence, Sequence) and isinstance(other_sequence, Sequence):
-        set_sequence1 = set(sequence)
-        set_sequence2 = set(other_sequence)
-        intersection = len(set_sequence1.intersection(set_sequence2))
-        union = len(set_sequence1.union(set_sequence2))
-        return intersection / union if union > 0 else 0.0
-    else:
+    if not isinstance(sequence, Sequence) or not isinstance(other_sequence, Sequence):
         raise IncorrectArgumentError("Both inputs must be sequences.")
+
+    set_sequence1 = set(sequence)
+    set_sequence2 = set(other_sequence)
+    intersection = len(set_sequence1.intersection(set_sequence2))
+    union = len(set_sequence1.union(set_sequence2))
+    return intersection / union if union > 0 else 0.0
 
 
 class TextGraph:
@@ -480,7 +493,9 @@ class TextGraph:
         Args:
             sentences (Sequence[Sentence]): Sequence of sentences to add.
         """
-        if not isinstance(sentences, Sequence) or not all(isinstance(sentence, Sentence) for sentence in sentences):
+        if (not isinstance(sentences, Sequence)
+            or not all(isinstance(sentence, Sentence) for sentence in sentences)
+            ):
             raise IncorrectArgumentError("Sentences must be a sequence of Sentence instances.")
 
 
@@ -488,7 +503,7 @@ class TextGraph:
         for sentence in sentences:
             self._add_vertex(sentence)
 
-        for i in range(len(self._vertices)):
+        for i, vertex in enumerate(self._vertices):
             for j in range(i + 1, len(self._vertices)):
                 if sentences[i] != sentences[j]:
                     self._add_edge(self._vertices[i], self._vertices[j])
@@ -557,9 +572,9 @@ class TextGraph:
             raise TextGraphError("Graph is empty. Cannot retrieve top sentences.")
 
         number_of_sentences = []
-        for i in range(len(self._vertices)):
+        for i, vertex in enumerate(self._vertices):
             sentence_score = sum(self._matrix[i])
-            number_of_sentences.append((self._vertices[i], sentence_score))
+            number_of_sentences.append((vertex, sentence_score))
         number_of_sentences.sort(key=lambda item: item[1], reverse=True)
 
         return tuple(
@@ -692,4 +707,3 @@ class TextRankSummarizer(NaiveSummarizer):
         """
         Iteratively calculates significance scores for all vertices until convergence.
         """
-
